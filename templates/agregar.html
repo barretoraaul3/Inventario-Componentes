@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <title>Agregar Componente</title>
+
+    <!-- ========================= -->
+    <!-- BOOTSTRAP -->
+    <!-- ========================= -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+
+    <!-- ========================= -->
+    <!-- ESTILOS PERSONALIZADOS -->
+    <!-- ========================= -->
+    <style>
+
+        /* ===================================== */
+        /* CAMBIO 1:
+           Fondo degradado moderno
+        /* ===================================== */
+        body{
+            background: linear-gradient(135deg, #60ddf9, #92f19d);
+            min-height:100vh;
+
+            /* CENTRAR CONTENIDO */
+            display:flex;
+            justify-content:center;
+            align-items:center;
+        }
+
+        /* ===================================== */
+        /* CAMBIO 2:
+           Card más compacta y elegante
+        /* ===================================== */
+        .formulario-card{
+            width:850px;
+            border:none;
+            border-radius:20px;
+            box-shadow:0px 10px 25px rgba(0, 0, 0, 0.51);
+            background: rgba(0, 0, 0, 0.46);
+            backdrop-filter: blur(10px);
+            border:1px solid rgba(0, 0, 0, 0.39);
+        }
+
+        /* ===================================== */
+        /* CAMBIO 3:
+           Inputs más suaves
+        /* ===================================== */
+        .form-control,
+        .form-select{
+            border-radius:12px;
+        }
+
+        /* ===================================== */
+        /* CAMBIO 4:
+           Botones redondeados
+        /* ===================================== */
+        .btn{
+            border-radius:10px;
+        }
+
+        /* ===================================== */
+        /* CAMBIO 5:
+           Título más elegante
+        /* ===================================== */
+        h2{
+            font-weight:bold;
+            color:#000;
+        }
+
+        /* ===================================== */
+        /* CAMBIO 6:
+           Labels más visibles
+        /* ===================================== */
+        label{
+            font-weight:600;
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<!-- ===================================== -->
+<!-- CONTENEDOR PRINCIPAL CENTRADO -->
+<!-- ===================================== -->
+<div class="container d-flex justify-content-center">
+
+    <!-- ===================================== -->
+    <!-- CARD PRINCIPAL -->
+    <!-- ===================================== -->
+    <div class="card p-4 formulario-card">
+
+
+        <!-- ===================================== -->
+        <!-- MENSAJES FLASH -->
+        <!-- ===================================== -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+
+                {% for category, message in messages %}
+
+                    <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+
+                        {{ message }}
+
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="alert">
+                        </button>
+
+                    </div>
+
+                {% endfor %}
+
+            {% endif %}
+        {% endwith %}
+
+
+        <!-- ===================================== -->
+        <!-- TÍTULO -->
+        <!-- ===================================== -->
+        <h2 class="mb-4">
+            ➕ Agregar Componente
+        </h2>
+
+
+        <!-- ===================================== -->
+        <!-- FORMULARIO -->
+        <!-- ===================================== -->
+        <form method="POST">
+
+            <!-- ===================================== -->
+            <!-- CAMBIO 7:
+                 Inputs acomodados en GRID
+                 3 columnas por fila
+            <!-- ===================================== -->
+            <div class="row">
+
+
+                <!-- NOMBRE -->
+                <div class="col-md-4 mb-3">
+
+                    <label>Nombre</label>
+
+                    <input type="text"
+                           name="nombre"
+                           class="form-control"
+                           required>
+
+                </div>
+
+
+                <!-- MATRICULA -->
+                <div class="col-md-4 mb-3">
+
+                    <label>Matrícula</label>
+
+                    <input type="text"
+                           name="matricula"
+                           class="form-control"
+                           required>
+
+                </div>
+
+
+                <!-- CANTIDAD -->
+                <div class="col-md-4 mb-3">
+
+                    <label>Cantidad</label>
+
+                    <input type="text"
+                           name="cantidad"
+                           class="form-control"
+                           required>
+
+                </div>
+
+
+                <!-- TIPO -->
+                <div class="col-md-4 mb-3">
+
+                    <label>Tipo</label>
+
+                    <input
+                        type="text"
+                        name="tipo"
+                        class="form-control"
+                        list="lista-tipos"
+                        placeholder="Selecciona o escribe un tipo">
+
+                    <datalist id="lista-tipos">
+
+                        <option value="Resistencia">
+                        <option value="Capacitor">
+                        <option value="Transistor">
+                        <option value="Diodo">
+                        <option value="LED">
+                        <option value="Circuito Integrado">
+                        <option value="Regulador">
+                        <option value="Fusible">
+                        <option value="Conector">
+                         <option value="Relay">
+
+                    </datalist>
+
+                </div>
+
+
+                <!-- CAJA -->
+                <div class="col-md-4 mb-3">
+
+                    <label>Caja</label>
+
+                    <input
+                        type="text"
+                        name="caja"
+                        class="form-control"
+                        list="lista-cajas"
+                        placeholder="Selecciona o escribe una caja"
+                        required>
+
+                    <datalist id="lista-cajas">
+
+                        <option value="Caja 1">
+                        <option value="Caja 2">
+                        <option value="Caja 3">
+                        <option value="Caja 4">
+
+                    </datalist>
+                </div>
+
+
+                <!-- APARTADO -->
+                <div class="col-md-4 mb-3">
+
+                    <label>Apartado</label>
+
+                    <input
+                        type="text"
+                        name="apartado"
+                        class="form-control"
+                        list="lista-apartados"
+                        placeholder="Selecciona o escribe un apartado"
+                        required>
+
+                    <datalist id="lista-apartados">
+
+                        <option value="A1">
+                        <option value="A2">
+                        <option value="B1">
+                        <option value="B2">
+                        <option value="C1">
+                        <option value="C2">
+
+                    </datalist>
+
+                </div>
+
+
+                <!-- LINK -->
+                <div class="col-md-12 mb-4">
+
+                    <label>Link</label>
+
+                    <input type="text"
+                           name="link"
+                           class="form-control"
+                           required>
+
+                </div>
+
+            </div>
+
+
+            <!-- ===================================== -->
+            <!-- BOTONES -->
+            <!-- ===================================== -->
+            <button class="btn btn-success">
+                📌 Guardar Componente
+            </button>
+
+            <a href="/inventario" class="btn btn-secondary">
+                Volver
+            </a>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+<!-- ========================= -->
+<!-- BOOTSTRAP JS -->
+<!-- ========================= -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>
