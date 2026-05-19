@@ -10,6 +10,7 @@ app = Flask(__name__)
 app.secret_key = 'wiwis1_ss_26R'
 
 load_dotenv()
+
 # 🔌 CONEXIÓN A POSTGRESQL
 def get_db():
     return psycopg.connect(os.getenv("DATABASE_URL"))
@@ -98,7 +99,7 @@ def inventario_completo():
     cur = conn.cursor()
     cur.execute("""
         SELECT id, nombre, matricula, cantidad,
-               tipo, caja, apartado, link
+        tipo, caja, apartado, link
         FROM componentes
         WHERE eliminado = FALSE
         ORDER BY id DESC
@@ -119,13 +120,13 @@ def agregar():
         return redirect('/inventario')
 
     if request.method == 'POST':
-        nombre   = request.form['nombre']
+        nombre    = request.form['nombre']
         matricula = request.form['matricula']
-        cantidad = request.form['cantidad']
-        tipo     = request.form['tipo']
-        caja     = request.form['caja']
-        apartado = request.form['apartado']
-        link     = request.form['link']
+        cantidad  = request.form['cantidad']
+        tipo      = request.form['tipo']
+        caja      = request.form['caja']
+        apartado  = request.form['apartado']
+        link      = request.form['link']
 
         conn = get_db()
         cur = conn.cursor()
@@ -143,7 +144,7 @@ def agregar():
 
     return render_template('agregar.html')
 
-# ✏️ EDITAR
+# ✏️ EDITAR COMPONENTE
 @app.route('/editar/<int:id>', methods=['GET', 'POST'])
 def editar(id):
     if 'usuario' not in session:
@@ -194,7 +195,7 @@ def editar(id):
 
     return render_template('editar.html', dato=dato, id=id)
 
-# ❌ ELIMINAR (soft delete)
+# ❌ ELIMINAR COMPONENTE (soft delete)
 @app.route('/eliminar/<int:id>')
 def eliminar(id):
     if 'usuario' not in session:
@@ -209,9 +210,9 @@ def eliminar(id):
     cur = conn.cursor()
     cur.execute("""
         UPDATE componentes
-        SET eliminado          = TRUE,
-            eliminado_por      = %s,
-            fecha_eliminacion  = %s
+        SET eliminado         = TRUE,
+            eliminado_por     = %s,
+            fecha_eliminacion = %s
         WHERE id = %s
     """, (usuario, datetime.now(), id))
     conn.commit()
@@ -221,7 +222,7 @@ def eliminar(id):
     flash('🗑️ Componente eliminado', 'danger')
     return redirect('/inventario')
 
-# 🗑️ ELIMINADOS
+# 🗑️ ELIMINADOS COMPONENTES
 @app.route('/eliminados')
 def eliminados():
     if 'usuario' not in session:
@@ -245,7 +246,7 @@ def eliminados():
 
     return render_template('eliminados.html', datos=datos)
 
-# ♻️ RECUPERAR
+# ♻️ RECUPERAR COMPONENTE
 @app.route('/recuperar/<int:id>')
 def recuperar(id):
     if 'usuario' not in session:
@@ -256,11 +257,7 @@ def recuperar(id):
 
     conn = get_db()
     cur = conn.cursor()
-    cur.execute("""
-        UPDATE componentes
-        SET eliminado = FALSE
-        WHERE id = %s
-    """, (id,))
+    cur.execute("UPDATE componentes SET eliminado = FALSE WHERE id = %s", (id,))
     conn.commit()
     cur.close()
     conn.close()
@@ -268,27 +265,224 @@ def recuperar(id):
     flash('♻️ Componente recuperado correctamente', 'success')
     return redirect('/eliminados')
 
-# 💀 ELIMINAR PERMANENTE
+# 💀 ELIMINAR PERMANENTE COMPONENTE
 @app.route('/eliminar_permanente/<int:id>')
 def eliminar_permanente(id):
     if 'usuario' not in session:
         return redirect('/login')
 
-    if session.get('rol') != 'admin':        # ← bug: faltaba protección de rol
+    if session.get('rol') != 'admin':
         return redirect('/inventario')
 
-    conn = get_db()                          # ← bug: era get_conection() con typo
+    conn = get_db()
     cur = conn.cursor()
-    cur.execute(
-        "DELETE FROM componentes WHERE id = %s",
-        (id,)
-    )
+    cur.execute("DELETE FROM componentes WHERE id = %s", (id,))
     conn.commit()
     cur.close()
     conn.close()
 
     flash('💀 Componente eliminado permanentemente', 'danger')
     return redirect('/eliminados')
+
+
+# ============================================================
+# 📚 BIBLIOTECA DIGITAL
+# ============================================================
+
+# 📚 VER BIBLIOTECA
+@app.route('/biblioteca')
+def biblioteca():
+    if 'usuario' not in session:
+        return redirect('/login')
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT id, autor, titulo, fecha, tipo, link
+        FROM documentos
+        WHERE eliminado = FALSE OR eliminado IS NULL
+        ORDER BY fecha DESC
+    """)
+    datos = cur.fetchall()
+
+    # Obtener tipos únicos
+    cur.execute("""
+        SELECT DISTINCT tipo FROM documentos
+        WHERE (eliminado = FALSE OR eliminado IS NULL)
+        AND tipo IS NOT NULL
+        ORDER BY tipo
+    """)
+    tipos = [row[0] for row in cur.fetchall()]
+
+    cur.close()
+    conn.close()
+
+    return render_template('biblioteca.html', datos=datos, tipos=tipos)
+
+# ➕ AGREGAR TESIS
+@app.route('/biblioteca/agregar', methods=['GET', 'POST'])
+def agregar_tesis():
+    if 'usuario' not in session:
+        return redirect('/login')
+
+    if session.get('rol') != 'admin':
+        return redirect('/biblioteca')
+
+    if request.method == 'POST':
+        autor  = request.form['autor']
+        titulo = request.form['titulo']
+        fecha  = request.form['fecha']
+        tipo   = request.form['tipo']
+        link   = request.form['link']
+
+        conn = get_db()
+        cur = conn.cursor()
+        cur.execute("""
+            INSERT INTO documentos (autor, titulo, fecha, tipo, link)
+            VALUES (%s, %s, %s, %s, %s)
+        """, (autor, titulo, fecha, tipo, link))
+        conn.commit()
+        cur.close()
+        conn.close()
+
+        flash('✅ Tesis agregada correctamente', 'success')
+        return redirect('/biblioteca')
+
+    return render_template('agregar_tesis.html')
+
+# ✏️ EDITAR TESIS
+@app.route('/biblioteca/editar/<int:id>', methods=['GET', 'POST'])
+def editar_tesis(id):
+    if 'usuario' not in session:
+        return redirect('/login')
+
+    if session.get('rol') != 'admin':
+        return redirect('/biblioteca')
+
+    conn = get_db()
+    cur = conn.cursor()
+
+    if request.method == 'POST':
+        autor  = request.form['autor']
+        titulo = request.form['titulo']
+        fecha  = request.form['fecha']
+        tipo   = request.form['tipo']
+        link   = request.form['link']
+
+        cur.execute("""
+            UPDATE documentos SET
+                autor  = %s,
+                titulo = %s,
+                fecha  = %s,
+                tipo   = %s,
+                link   = %s
+            WHERE id = %s
+        """, (autor, titulo, fecha, tipo, link, id))
+        conn.commit()
+        cur.close()
+        conn.close()
+
+        flash('✏️ Tesis actualizada correctamente', 'warning')
+        return redirect('/biblioteca')
+
+    cur.execute("""
+        SELECT autor, titulo, fecha, tipo, link
+        FROM documentos WHERE id = %s
+    """, (id,))
+    dato = cur.fetchone()
+    cur.close()
+    conn.close()
+
+    return render_template('editar_tesis.html', dato=dato, id=id)
+
+# ❌ ELIMINAR TESIS (soft delete)
+@app.route('/biblioteca/eliminar/<int:id>')
+def eliminar_tesis(id):
+    if 'usuario' not in session:
+        return redirect('/login')
+
+    if session.get('rol') != 'admin':
+        return redirect('/biblioteca')
+
+    usuario = session['usuario']
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        UPDATE documentos
+        SET eliminado         = TRUE,
+            eliminado_por     = %s,
+            fecha_eliminacion = %s
+        WHERE id = %s
+    """, (usuario, datetime.now(), id))
+    conn.commit()
+    cur.close()
+    conn.close()
+
+    flash('🗑️ Tesis eliminada', 'danger')
+    return redirect('/biblioteca')
+
+# 🗑️ TESIS ELIMINADAS
+@app.route('/biblioteca/eliminadas')
+def eliminadas_tesis():
+    if 'usuario' not in session:
+        return redirect('/login')
+
+    if session.get('rol') != 'admin':
+        return redirect('/biblioteca')
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("""
+        SELECT id, autor, titulo, eliminado_por, fecha_eliminacion
+        FROM documentos
+        WHERE eliminado = TRUE
+        ORDER BY fecha_eliminacion DESC
+    """)
+    datos = cur.fetchall()
+    cur.close()
+    conn.close()
+
+    return render_template('eliminadas_tesis.html', datos=datos)
+
+# ♻️ RECUPERAR TESIS
+@app.route('/biblioteca/recuperar/<int:id>')
+def recuperar_tesis(id):
+    if 'usuario' not in session:
+        return redirect('/login')
+
+    if session.get('rol') != 'admin':
+        return redirect('/biblioteca')
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("UPDATE documentos SET eliminado = FALSE WHERE id = %s", (id,))
+    conn.commit()
+    cur.close()
+    conn.close()
+
+    flash('♻️ Tesis recuperada correctamente', 'success')
+    return redirect('/biblioteca/eliminadas')
+
+# 💀 ELIMINAR TESIS PERMANENTE
+@app.route('/biblioteca/eliminar_permanente/<int:id>')
+def eliminar_tesis_permanente(id):
+    if 'usuario' not in session:
+        return redirect('/login')
+
+    if session.get('rol') != 'admin':
+        return redirect('/biblioteca')
+
+    conn = get_db()
+    cur = conn.cursor()
+    cur.execute("DELETE FROM documentos WHERE id = %s", (id,))
+    conn.commit()
+    cur.close()
+    conn.close()
+
+    flash('💀 Tesis eliminada permanentemente', 'danger')
+    return redirect('/biblioteca/eliminadas')
+
 
 # ▶️ EJECUTAR
 if __name__ == '__main__':
